@@ -1,65 +1,127 @@
-import Image from "next/image";
+"use client";
+import { useState } from "react";
+import { Bar } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+} from "chart.js";
 
-export default function Home() {
+// Register Chart.js components
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
+
+export default function StatWars() {
+  const [query1, setQuery1] = useState("");
+  const [query2, setQuery2] = useState("");
+  const [p1, setP1] = useState(null);
+  const [p2, setP2] = useState(null);
+  const [loading1, setLoading1] = useState(false);
+  const [loading2, setLoading2] = useState(false);
+
+  const fetchPlayer = async (name, setPlayerFunc, setLoadingFunc) => {
+    if (!name) return;
+    setLoadingFunc(true);
+
+    try {
+      // Direct API call to your Backend Route (we will create this in Step 4)
+      const res = await fetch(`/api/player?name=${name}`);
+      const data = await res.json();
+
+      if (data.error) {
+        alert("Error: " + data.error);
+      } else {
+        setPlayerFunc(data);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed to fetch data.");
+    }
+    setLoadingFunc(false);
+  };
+
+  const chartData = {
+    labels: ["Matches", "Runs (÷100)", "Average", "Strike Rate"],
+    datasets: [
+      {
+        label: p1 ? p1.name : "Player 1",
+        data: p1 ? [p1.stats.matches, p1.stats.runs / 100, p1.stats.average, p1.stats.strikeRate] : [0, 0, 0, 0],
+        backgroundColor: "rgba(34, 197, 94, 0.8)",
+      },
+      {
+        label: p2 ? p2.name : "Player 2",
+        data: p2 ? [p2.stats.matches, p2.stats.runs / 100, p2.stats.average, p2.stats.strikeRate] : [0, 0, 0, 0],
+        backgroundColor: "rgba(59, 130, 246, 0.8)",
+      },
+    ],
+  };
+
+  const options = {
+    responsive: true,
+    plugins: {
+      legend: { position: "top", labels: { color: "white" } },
+      title: { display: true, text: "Career Stats Comparison", color: "white" },
+    },
+    scales: {
+      y: { ticks: { color: "gray" }, grid: { color: "#333" } },
+      x: { ticks: { color: "gray" }, grid: { color: "#333" } },
+    },
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <div className="min-h-screen bg-black text-white p-8 flex flex-col items-center">
+      <h1 className="text-4xl font-bold mb-8 text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+        Stat Wars: Live Edition 🏏
+      </h1>
+
+      <div className="flex flex-col md:flex-row gap-8 mb-12 w-full max-w-5xl">
+        {/* Player 1 */}
+        <div className="flex-1 bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
+          <label className="text-green-400 font-bold mb-2 block uppercase text-sm">Player 1</label>
+          <div className="flex gap-2">
+            <input
+              className="flex-1 bg-black border border-zinc-700 p-3 rounded-lg text-white"
+              placeholder="e.g. Babar Azam"
+              value={query1}
+              onChange={(e) => setQuery1(e.target.value)}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <button
+              onClick={() => fetchPlayer(query1, setP1, setLoading1)}
+              className="bg-green-600 px-6 py-2 rounded-lg font-bold hover:bg-green-500 disabled:opacity-50"
+              disabled={loading1}
+            >
+              {loading1 ? "..." : "Search"}
+            </button>
+          </div>
         </div>
-      </main>
+
+        {/* Player 2 */}
+        <div className="flex-1 bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
+          <label className="text-blue-400 font-bold mb-2 block uppercase text-sm">Player 2</label>
+          <div className="flex gap-2">
+            <input
+              className="flex-1 bg-black border border-zinc-700 p-3 rounded-lg text-white"
+              placeholder="e.g. Virat Kohli"
+              value={query2}
+              onChange={(e) => setQuery2(e.target.value)}
+            />
+            <button
+              onClick={() => fetchPlayer(query2, setP2, setLoading2)}
+              className="bg-blue-600 px-6 py-2 rounded-lg font-bold hover:bg-blue-500 disabled:opacity-50"
+              disabled={loading2}
+            >
+              {loading2 ? "..." : "Search"}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="w-full max-w-5xl bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
+        <Bar data={chartData} options={options} />
+      </div>
     </div>
   );
 }
